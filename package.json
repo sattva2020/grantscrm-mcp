@@ -1,0 +1,48 @@
+{
+  "name": "@grantscrm/mcp",
+  "version": "0.1.0",
+  "description": "Локальний stdio MCP-сервер для GrantsCRM — тонкий клієнт-проксі над remote endpoint /api/mcp. Підключає Claude Code / Codex / будь-який MCP-клієнт до вашого GrantsCRM-воркспейсу.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "grantscrm-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "grantscrm",
+    "stdio",
+    "ai-agent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sattva2020/grants_crm.git",
+    "directory": "packages/mcp"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

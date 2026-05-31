@@ -1,0 +1,4 @@
+# Build output та залежності — НЕ комітимо (генеруються локально / при publish).
+dist/
+node_modules/
+*.tsbuildinfo
