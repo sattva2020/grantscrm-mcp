@@ -36,12 +36,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/sattva2020/grants_crm.git",
-    "directory": "packages/mcp"
+    "url": "https://github.com/sattva2020/grantscrm-mcp.git"
   },
-  "homepage": "https://github.com/sattva2020/grants_crm/tree/main/packages/mcp#readme",
+  "homepage": "https://github.com/sattva2020/grantscrm-mcp#readme",
   "bugs": {
-    "url": "https://github.com/sattva2020/grants_crm/issues"
+    "url": "https://github.com/sattva2020/grantscrm-mcp/issues"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
