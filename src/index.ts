@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @grantscrm/mcp — точка входу CLI.
+ * @sattva/grantscrm-mcp — точка входу CLI.
  *
  * Локальний stdio MCP-сервер, що проксіює tools на remote GrantsCRM endpoint
  * (`/api/mcp`). Конфіг — через env (див. README): GRANTSCRM_MCP_BASE_URL,

@@ -1,4 +1,4 @@
-# @grantscrm/mcp
+# @sattva/grantscrm-mcp
 
 Локальний **stdio MCP-сервер** для [GrantsCRM](https://github.com/sattva2020/grants_crm) —
 тонкий клієнт-проксі, що підключає будь-який MCP-клієнт (Claude Code, Codex,
@@ -38,13 +38,13 @@ Cursor, тощо) до вашого GrantsCRM-воркспейсу.
 Запуск напряму через `npx` (рекомендовано — без глобальної інсталяції):
 
 ```bash
-npx -y @grantscrm/mcp
+npx -y @sattva/grantscrm-mcp
 ```
 
 Або глобально:
 
 ```bash
-npm install -g @grantscrm/mcp
+npm install -g @sattva/grantscrm-mcp
 grantscrm-mcp
 ```
 
@@ -75,7 +75,7 @@ grantscrm-mcp
 claude mcp add grantscrm \
   --env GRANTSCRM_MCP_BASE_URL=https://app.grantscrm.example \
   --env GRANTSCRM_MCP_TOKEN=your-token-here \
-  -- npx -y @grantscrm/mcp
+  -- npx -y @sattva/grantscrm-mcp
 ```
 
 Або вручну у `.mcp.json` (проєктний) / `~/.claude.json` (глобальний):
@@ -85,7 +85,7 @@ claude mcp add grantscrm \
   "mcpServers": {
     "grantscrm": {
       "command": "npx",
-      "args": ["-y", "@grantscrm/mcp"],
+      "args": ["-y", "@sattva/grantscrm-mcp"],
       "env": {
         "GRANTSCRM_MCP_BASE_URL": "https://app.grantscrm.example",
         "GRANTSCRM_MCP_TOKEN": "your-token-here"
@@ -102,7 +102,7 @@ claude mcp add grantscrm \
 ```toml
 [mcp_servers.grantscrm]
 command = "npx"
-args = ["-y", "@grantscrm/mcp"]
+args = ["-y", "@sattva/grantscrm-mcp"]
 
 [mcp_servers.grantscrm.env]
 GRANTSCRM_MCP_BASE_URL = "https://app.grantscrm.example"
@@ -116,13 +116,13 @@ GRANTSCRM_MCP_TOKEN = "your-token-here"
 ```bash
 GRANTSCRM_MCP_BASE_URL=https://app.grantscrm.example \
 GRANTSCRM_MCP_TOKEN=your-token-here \
-npx -y @grantscrm/mcp
+npx -y @sattva/grantscrm-mcp
 ```
 
 ## Як це працює
 
 ```
-MCP-клієнт ──stdio──▶ @grantscrm/mcp ──HTTPS JSON-RPC (Bearer)──▶ GrantsCRM /api/mcp
+MCP-клієнт ──stdio──▶ @sattva/grantscrm-mcp ──HTTPS JSON-RPC (Bearer)──▶ GrantsCRM /api/mcp
    (Claude Code)         (цей пакет)                                (tool-registry, RBAC, аудит)
 ```
 

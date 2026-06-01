@@ -1,5 +1,5 @@
 {
-  "name": "@grantscrm/mcp",
+  "name": "@sattva/grantscrm-mcp",
   "version": "0.1.0",
   "description": "Локальний stdio MCP-сервер для GrantsCRM — тонкий клієнт-проксі над remote endpoint /api/mcp. Підключає Claude Code / Codex / будь-який MCP-клієнт до вашого GrantsCRM-воркспейсу.",
   "license": "MIT",
