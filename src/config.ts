@@ -1,20 +1,20 @@
 /**
- * Конфіг локального stdio-пакета через env (рішення плану: GRANTSCRM_MCP_BASE_URL,
- * GRANTSCRM_MCP_TOKEN). Усі мережеві дефолти — розумні значення для проксі.
+ * Config for the local stdio package via env (GRANTSCRM_MCP_BASE_URL,
+ * GRANTSCRM_MCP_TOKEN). All network defaults are sensible proxy values.
  */
 
 export interface McpProxyConfig {
-  /** Базовий URL інстансу GrantsCRM, напр. https://app.grantscrm.example. */
+  /** Base URL of the GrantsCRM instance, e.g. https://app.grantscrm.example. */
   readonly baseUrl: string;
-  /** Bearer-токен (OAuth access-token АБО API-ключ). */
+  /** Bearer token (OAuth access token OR API key). */
   readonly token: string;
-  /** Повний URL remote MCP endpoint (baseUrl + /api/mcp). */
+  /** Full URL of the remote MCP endpoint (baseUrl + /api/mcp). */
   readonly endpoint: string;
-  /** Таймаут одного HTTP-запиту, мс. */
+  /** Per-request HTTP timeout, ms. */
   readonly requestTimeoutMs: number;
-  /** Кількість повторів при мережевих/5xx помилках. */
+  /** Number of retries on network/5xx errors. */
   readonly maxRetries: number;
-  /** Початкова затримка backoff між повторами, мс. */
+  /** Initial backoff delay between retries, ms. */
   readonly retryBaseDelayMs: number;
 }
 
@@ -28,14 +28,14 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
-/** Нормалізує базовий URL: прибирає кінцевий слеш. */
+/** Normalizes the base URL: strips trailing slashes. */
 function normalizeBaseUrl(raw: string): string {
   return raw.replace(/\/+$/, "");
 }
 
 /**
- * Читає конфіг з process.env і валідує. Кидає Error з людинозрозумілим
- * повідомленням, якщо обов'язкові змінні відсутні/некоректні.
+ * Reads config from process.env and validates it. Throws an Error with a
+ * human-readable message if required variables are missing/invalid.
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): McpProxyConfig {
   const rawBaseUrl = env.GRANTSCRM_MCP_BASE_URL?.trim();
@@ -43,23 +43,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): McpProxyConfig
 
   if (!rawBaseUrl) {
     throw new Error(
-      "GRANTSCRM_MCP_BASE_URL не задано. Вкажіть базовий URL вашого GrantsCRM, " +
-        "напр. https://app.grantscrm.example",
+      "GRANTSCRM_MCP_BASE_URL is not set. Provide the base URL of your GrantsCRM, " +
+        "e.g. https://app.grantscrm.example",
     );
   }
   if (!token) {
     throw new Error(
-      "GRANTSCRM_MCP_TOKEN не задано. Вкажіть Bearer-токен (OAuth access-token або API-ключ) " +
-        "зі сторінки Settings → Agents вашого воркспейсу.",
+      "GRANTSCRM_MCP_TOKEN is not set. Provide a Bearer token (OAuth access token or API key) " +
+        "from the Settings → Agents page of your workspace.",
     );
   }
 
   let baseUrl: string;
   try {
-    // Валідуємо, що це справжній URL.
+    // Validate that this is a real URL.
     baseUrl = normalizeBaseUrl(new URL(rawBaseUrl).toString());
   } catch {
-    throw new Error(`GRANTSCRM_MCP_BASE_URL не є валідним URL: ${rawBaseUrl}`);
+    throw new Error(`GRANTSCRM_MCP_BASE_URL is not a valid URL: ${rawBaseUrl}`);
   }
 
   return {

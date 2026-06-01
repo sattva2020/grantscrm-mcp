@@ -1,7 +1,7 @@
 {
   "name": "@sattva/grantscrm-mcp",
   "version": "0.1.0",
-  "description": "Локальний stdio MCP-сервер для GrantsCRM — тонкий клієнт-проксі над remote endpoint /api/mcp. Підключає Claude Code / Codex / будь-який MCP-клієнт до вашого GrantsCRM-воркспейсу.",
+  "description": "Local stdio MCP server for GrantsCRM — a thin client proxy over the remote /api/mcp endpoint. Connects Claude Code / Codex / any MCP client to your GrantsCRM workspace.",
   "license": "MIT",
   "type": "module",
   "bin": {

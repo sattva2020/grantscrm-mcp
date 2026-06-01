@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * @sattva/grantscrm-mcp — точка входу CLI.
+ * @sattva/grantscrm-mcp — CLI entry point.
  *
- * Локальний stdio MCP-сервер, що проксіює tools на remote GrantsCRM endpoint
- * (`/api/mcp`). Конфіг — через env (див. README): GRANTSCRM_MCP_BASE_URL,
+ * A local stdio MCP server that proxies tools to the remote GrantsCRM endpoint
+ * (`/api/mcp`). Configuration is via env (see README): GRANTSCRM_MCP_BASE_URL,
  * GRANTSCRM_MCP_TOKEN.
  *
- * УВАГА: stdout зарезервований під JSON-RPC протокол stdio-транспорту. Усі
- * діагностичні повідомлення йдуть у stderr (console.error), щоб не псувати потік.
+ * NOTE: stdout is reserved for the JSON-RPC stdio transport. All diagnostic
+ * messages go to stderr (console.error) so they don't corrupt the stream.
  */
 
 import { argv } from "node:process";
@@ -25,15 +25,15 @@ async function main(): Promise<void> {
   try {
     config = loadConfig();
   } catch (e) {
-    console.error(`[grantscrm-mcp] Помилка конфігурації: ${e instanceof Error ? e.message : e}`);
+    console.error(`[grantscrm-mcp] Configuration error: ${e instanceof Error ? e.message : e}`);
     process.exit(1);
   }
 
   const server = await runStdioProxy(config);
-  console.error(`[grantscrm-mcp] stdio-проксі запущено → ${config.endpoint}`);
+  console.error(`[grantscrm-mcp] stdio proxy started → ${config.endpoint}`);
 
   const shutdown = async (signal: string): Promise<void> => {
-    console.error(`[grantscrm-mcp] отримано ${signal}, завершення…`);
+    console.error(`[grantscrm-mcp] received ${signal}, shutting down…`);
     try {
       await server.close();
     } finally {
@@ -45,8 +45,8 @@ async function main(): Promise<void> {
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
 }
 
-// Запускаємо лише якщо файл виконано напряму (а не імпортовано як модуль).
-// pathToFileURL(argv[1]) дає валідний file:// URL на усіх ОС (incl. Windows).
+// Run only if the file is executed directly (not imported as a module).
+// pathToFileURL(argv[1]) yields a valid file:// URL on all OSes (incl. Windows).
 const isDirectRun = (() => {
   const entry = argv[1];
   if (!entry) return false;
@@ -59,7 +59,7 @@ const isDirectRun = (() => {
 
 if (isDirectRun) {
   main().catch((error: unknown) => {
-    console.error(`[grantscrm-mcp] Фатальна помилка: ${error instanceof Error ? error.message : error}`);
+    console.error(`[grantscrm-mcp] Fatal error: ${error instanceof Error ? error.message : error}`);
     process.exit(1);
   });
 }

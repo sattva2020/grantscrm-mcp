@@ -1,13 +1,13 @@
 /**
- * stdio MCP-сервер — тонкий проксі над remote GrantsCRM endpoint.
+ * stdio MCP server — a thin proxy over the remote GrantsCRM endpoint.
  *
- * Жодної бізнес-логіки тут немає: `tools/list` і `tools/call` повністю
- * ретранслюються на remote `/api/mcp` (де живуть Zod-валідація, scope/RBAC,
- * аудит). Це гарантує, що локальний пакет НЕ розходиться з сервером при
- * додаванні/зміні tools — список і схеми завжди беруться з remote.
+ * There is no business logic here: `tools/list` and `tools/call` are relayed
+ * verbatim to the remote `/api/mcp` (where Zod validation, scope/RBAC, and audit
+ * live). This guarantees the local package never drifts from the server when
+ * tools are added/changed — the list and schemas always come from the remote.
  *
- * Використовуємо low-level `Server` (а не `McpServer`), бо набір tools
- * динамічний (приходить з remote), і ми лише пробрасуємо запити.
+ * We use the low-level `Server` (not `McpServer`) because the tool set is
+ * dynamic (it comes from the remote) and we only forward requests.
  */
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -24,22 +24,23 @@ import {
 import type { McpProxyConfig } from "./config.js";
 import { RemoteMcpClient, RemoteTransportError, type JsonRpcResponse } from "./remote-client.js";
 
-/** Метадані локального проксі-сервера (відрізняється від remote serverInfo). */
+/** Local proxy server metadata (distinct from the remote serverInfo). */
 const PROXY_SERVER_INFO = { name: "grantscrm-mcp-proxy", version: "0.1.0" } as const;
 
-/** Форма result для remote `tools/list`. */
+/** Shape of the remote `tools/list` result. */
 interface RemoteToolsListResult {
   tools?: Tool[];
 }
 
 /**
- * Перетворює JSON-RPC error від remote на McpError, який SDK коректно
- * серіалізує клієнту stdio. Без витоку деталей понад те, що дав remote.
+ * Converts a JSON-RPC error from the remote into an McpError that the SDK
+ * serializes correctly to the stdio client. No detail leakage beyond what the
+ * remote returned.
  */
 function rpcErrorToMcpError(res: JsonRpcResponse): McpError {
   const err = res.error!;
-  // Remote коди: -32601 method/tool not found, -32602 invalid params,
-  // -32001 forbidden (scope/RBAC), -32603 internal. Мапимо на найближчі MCP.
+  // Remote codes: -32601 method/tool not found, -32602 invalid params,
+  // -32001 forbidden (scope/RBAC), -32603 internal. Map to the closest MCP code.
   let code: ErrorCode;
   switch (err.code) {
     case -32700:
@@ -55,7 +56,7 @@ function rpcErrorToMcpError(res: JsonRpcResponse): McpError {
       code = ErrorCode.InvalidParams;
       break;
     default:
-      // -32001 forbidden та -32603 internal → InternalError (немає окремого MCP-коду).
+      // -32001 forbidden and -32603 internal → InternalError (no dedicated MCP code).
       code = ErrorCode.InternalError;
       break;
   }
@@ -63,8 +64,8 @@ function rpcErrorToMcpError(res: JsonRpcResponse): McpError {
 }
 
 /**
- * Створює і конфігурує stdio MCP-сервер-проксі. Викликач відповідає за
- * `connect(transport)`.
+ * Creates and configures the stdio MCP proxy server. The caller is responsible
+ * for `connect(transport)`.
  */
 export function createProxyServer(config: McpProxyConfig): Server {
   const client = new RemoteMcpClient(config);
@@ -73,13 +74,13 @@ export function createProxyServer(config: McpProxyConfig): Server {
     PROXY_SERVER_INFO,
     {
       capabilities: {
-        // Оголошуємо лише tools — remote-сервер resources/prompts повертає порожні.
+        // Advertise tools only — the remote server returns empty resources/prompts.
         tools: {},
       },
     },
   );
 
-  // ─── tools/list → проксі на remote ────────────────────────────────────────
+  // ─── tools/list → proxy to remote ─────────────────────────────────────────
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const res = await client.call("tools/list");
     if (res.error) throw rpcErrorToMcpError(res);
@@ -87,7 +88,7 @@ export function createProxyServer(config: McpProxyConfig): Server {
     return { tools: result.tools ?? [] };
   });
 
-  // ─── tools/call → проксі на remote ────────────────────────────────────────
+  // ─── tools/call → proxy to remote ─────────────────────────────────────────
   server.setRequestHandler(CallToolRequestSchema, async (request): Promise<CallToolResult> => {
     let res: JsonRpcResponse;
     try {
@@ -97,8 +98,8 @@ export function createProxyServer(config: McpProxyConfig): Server {
       });
     } catch (e) {
       if (e instanceof RemoteTransportError) {
-        // Транспортна помилка (мережа/401/5xx) → видима агенту як isError-результат,
-        // щоб LLM міг відреагувати, а не падав протокольною помилкою.
+        // Transport error (network/401/5xx) → surfaced to the agent as an isError
+        // result so the LLM can react instead of failing with a protocol error.
         return {
           content: [{ type: "text", text: `GrantsCRM MCP proxy: ${e.message}` }],
           isError: true,
@@ -107,18 +108,18 @@ export function createProxyServer(config: McpProxyConfig): Server {
       throw e;
     }
 
-    // scope/RBAC/params помилки remote повертає як JSON-RPC error → McpError.
+    // scope/RBAC/params errors are returned by the remote as a JSON-RPC error → McpError.
     if (res.error) throw rpcErrorToMcpError(res);
 
-    // Успіх: remote вже повертає MCP-сумісний CallToolResult
-    // ({ content, structuredContent?, isError }). Пробрасуємо як є.
+    // Success: the remote already returns an MCP-compatible CallToolResult
+    // ({ content, structuredContent?, isError }). Forward it as-is.
     return (res.result ?? { content: [] }) as CallToolResult;
   });
 
   return server;
 }
 
-/** Запускає сервер на stdio-транспорті. Резолвиться, коли transport приєднано. */
+/** Starts the server on the stdio transport. Resolves once the transport is connected. */
 export async function runStdioProxy(config: McpProxyConfig): Promise<Server> {
   const server = createProxyServer(config);
   const transport = new StdioServerTransport();

@@ -1,75 +1,71 @@
 # @sattva/grantscrm-mcp
 
-Локальний **stdio MCP-сервер** для [GrantsCRM](https://github.com/sattva2020/grants_crm) —
-тонкий клієнт-проксі, що підключає будь-який MCP-клієнт (Claude Code, Codex,
-Cursor, тощо) до вашого GrantsCRM-воркспейсу.
+A local **stdio MCP server** for [GrantsCRM](https://github.com/sattva2020/grantscrm-mcp) — a
+thin client proxy that connects any MCP client (Claude Code, Codex, Cursor, etc.) to your
+GrantsCRM workspace.
 
-Сервер нічого не обчислює локально: він ретранслює `tools/list` і `tools/call`
-на remote-endpoint `/api/mcp` вашого інстансу GrantsCRM. Уся валідація, перевірки
-прав (scope/RBAC), мультитенантність та аудит виконуються на сервері. Це означає,
-що набір інструментів і їхні схеми **завжди синхронні** з сервером — оновлювати
-пакет при додаванні нових tools не потрібно.
+The server computes nothing locally: it relays `tools/list` and `tools/call` to the `/api/mcp`
+endpoint of your GrantsCRM instance. All validation, permission checks (scope/RBAC),
+multi-tenancy, and audit happen on the server. As a result the tool set and their schemas are
+**always in sync** with the server — you don't need to update this package when new tools are
+added.
 
-> **Чому окремий пакет, а не remote URL напряму?** Багато локальних агентів
-> (Claude Code, Codex) очікують stdio-транспорт або не вміють в OAuth-flow remote
-> MCP. Цей пакет дає простий локальний міст: ви тримаєте Bearer-токен у себе,
-> а агент спілкується через stdio.
+> **Why a separate package instead of a remote URL?** Many local agents (Claude Code, Codex)
+> expect a stdio transport or can't perform the OAuth flow of a remote MCP server. This package
+> is a simple local bridge: you keep the Bearer token on your machine, and the agent talks to it
+> over stdio.
 
-## Можливості
+## Capabilities
 
-Усі tools GrantsCRM доступні через проксі (точний перелік і схеми сервер віддає
-динамічно на `tools/list`):
+All GrantsCRM tools are available through the proxy (the exact list and schemas are served
+dynamically by the server via `tools/list`):
 
-- **Читання:** `search`, `get_grant`, `list_grants`, `get_task`, `list_tasks`,
-  `get_document`, `list_documents`, `get_knowledge`, `list_knowledge`,
-  `get_contact`, `list_contacts`.
-- **Запис:** `create_grant`, `transition_grant`, `create_task`,
-  `update_task_status`, `add_knowledge`, `update_knowledge`, `create_contact`,
-  `update_contact`, `upload_document`.
-- **Видалення (guarded, лише admin/owner):** `delete_grant`, `delete_task`,
-  `delete_knowledge`, `delete_contact`, `delete_document`.
+- **Read:** `search`, `get_grant`, `list_grants`, `get_task`, `list_tasks`, `get_document`,
+  `list_documents`, `get_knowledge`, `list_knowledge`, `get_contact`, `list_contacts`.
+- **Write:** `create_grant`, `transition_grant`, `create_task`, `update_task_status`,
+  `add_knowledge`, `update_knowledge`, `create_contact`, `update_contact`, `upload_document`.
+- **Delete (guarded, admin/owner only):** `delete_grant`, `delete_task`, `delete_knowledge`,
+  `delete_contact`, `delete_document`.
 
-Реальний набір залежить від **scopes** вашого токена та вашої **ролі** у
-воркспейсі. Якщо tool недоступний за правами — сервер поверне помилку
-авторизації, а агент її побачить.
+The effective set depends on your token's **scopes** and your **role** in the workspace. If a
+tool is not permitted, the server returns an authorization error that the agent will surface.
 
-## Встановлення
+## Installation
 
-Запуск напряму через `npx` (рекомендовано — без глобальної інсталяції):
+Run directly via `npx` (recommended — no global install):
 
 ```bash
 npx -y @sattva/grantscrm-mcp
 ```
 
-Або глобально:
+Or install globally:
 
 ```bash
 npm install -g @sattva/grantscrm-mcp
 grantscrm-mcp
 ```
 
-Потрібен **Node.js >= 18**.
+Requires **Node.js >= 18**.
 
-## Конфігурація (env)
+## Configuration (env)
 
-| Змінна | Обовʼязкова | Опис |
+| Variable | Required | Description |
 | --- | --- | --- |
-| `GRANTSCRM_MCP_BASE_URL` | так | Базовий URL вашого GrantsCRM, напр. `https://app.grantscrm.example`. Проксі звертається до `${BASE_URL}/api/mcp`. |
-| `GRANTSCRM_MCP_TOKEN` | так | Bearer-токен: **OAuth access-token** або **API-ключ**. Отримайте у `Settings → Agents` вашого воркспейсу (raw-ключ показується один раз). |
-| `GRANTSCRM_MCP_TIMEOUT_MS` | ні | Таймаут одного HTTP-запиту, мс. Дефолт `30000`. |
-| `GRANTSCRM_MCP_MAX_RETRIES` | ні | Кількість повторів на мережевих/5xx помилках. Дефолт `2`. |
-| `GRANTSCRM_MCP_RETRY_DELAY_MS` | ні | Базова затримка backoff між повторами, мс (експоненційно). Дефолт `500`. |
+| `GRANTSCRM_MCP_BASE_URL` | yes | Base URL of your GrantsCRM instance, e.g. `https://app.grantscrm.example`. The proxy calls `${BASE_URL}/api/mcp`. |
+| `GRANTSCRM_MCP_TOKEN` | yes | Bearer token: an **OAuth access token** or an **API key**. Get one in `Settings → Agents` of your workspace (the raw key is shown only once). |
+| `GRANTSCRM_MCP_TIMEOUT_MS` | no | Per-request HTTP timeout, ms. Default `30000`. |
+| `GRANTSCRM_MCP_MAX_RETRIES` | no | Retries on network/5xx errors. Default `2`. |
+| `GRANTSCRM_MCP_RETRY_DELAY_MS` | no | Base backoff delay between retries, ms (exponential). Default `500`. |
 
-> **Безпека токена.** Токен дає доступ до даних вашого воркспейсу в межах
-> наданих scopes. Не комітьте його у репозиторій і не вставляйте у публічні
-> конфіги. Один OAuth-токен прив'язаний до одного воркспейсу й відкликається
-> при втраті membership / зміні ролі.
+> **Token safety.** The token grants access to your workspace data within the granted scopes.
+> Do not commit it to a repository or paste it into public configs. One OAuth token is bound to a
+> single workspace and is revoked on membership loss / role change.
 
-## Налаштування клієнтів
+## Client setup
 
 ### Claude Code
 
-Через CLI (найпростіше):
+Via the CLI (simplest):
 
 ```bash
 claude mcp add grantscrm \
@@ -78,7 +74,7 @@ claude mcp add grantscrm \
   -- npx -y @sattva/grantscrm-mcp
 ```
 
-Або вручну у `.mcp.json` (проєктний) / `~/.claude.json` (глобальний):
+Or manually in `.mcp.json` (project) / `~/.claude.json` (global):
 
 ```json
 {
@@ -97,7 +93,7 @@ claude mcp add grantscrm \
 
 ### Codex
 
-У `~/.codex/config.toml`:
+In `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.grantscrm]
@@ -109,9 +105,9 @@ GRANTSCRM_MCP_BASE_URL = "https://app.grantscrm.example"
 GRANTSCRM_MCP_TOKEN = "your-token-here"
 ```
 
-### Будь-який MCP-клієнт (stdio)
+### Any MCP client (stdio)
 
-Запустіть бінар із заданими env-змінними — клієнт спілкується через stdin/stdout:
+Run the binary with the env variables set — the client talks over stdin/stdout:
 
 ```bash
 GRANTSCRM_MCP_BASE_URL=https://app.grantscrm.example \
@@ -119,36 +115,35 @@ GRANTSCRM_MCP_TOKEN=your-token-here \
 npx -y @sattva/grantscrm-mcp
 ```
 
-## Як це працює
+## How it works
 
 ```
-MCP-клієнт ──stdio──▶ @sattva/grantscrm-mcp ──HTTPS JSON-RPC (Bearer)──▶ GrantsCRM /api/mcp
-   (Claude Code)         (цей пакет)                                (tool-registry, RBAC, аудит)
+MCP client ──stdio──▶ @sattva/grantscrm-mcp ──HTTPS JSON-RPC (Bearer)──▶ GrantsCRM /api/mcp
+  (Claude Code)            (this package)                                 (tool-registry, RBAC, audit)
 ```
 
-- Транспорт до клієнта — **stdio** (через офіційний `@modelcontextprotocol/sdk`).
-- Транспорт до сервера — **stateless JSON-RPC 2.0 over HTTPS POST** з
+- Transport to the client is **stdio** (via the official `@modelcontextprotocol/sdk`).
+- Transport to the server is **stateless JSON-RPC 2.0 over HTTPS POST** with
   `Authorization: Bearer <token>`.
-- `tools/list` і `tools/call` пробрасуються 1:1. Помилки авторизації/валідації
-  з сервера повертаються клієнту як MCP-помилки; мережеві збої — як
-  `isError`-результат (щоб агент міг відреагувати).
-- Повтори (retry) з експоненційним backoff на тимчасових помилках
-  (`408/429/502/503/504`, мережа, таймаут). `401` не ретраїться — це сигнал
-  перевірити токен.
+- `tools/list` and `tools/call` are proxied 1:1. Authorization/validation errors from the server
+  are returned to the client as MCP errors; network failures come back as an `isError` result so
+  the agent can react.
+- Retries with exponential backoff on transient failures (`408/429/502/503/504`, network,
+  timeout). `401` is not retried — it's a signal to check the token.
 
-## Розробка
+## Development
 
 ```bash
-pnpm install        # ізольовано від root-репозиторію (власний lockfile)
+pnpm install        # isolated from the root repo (own lockfile)
 pnpm run build      # tsc → dist/
 pnpm run typecheck  # tsc --noEmit
-node dist/index.js  # локальний запуск (потрібні env-змінні)
+node dist/index.js  # local run (env variables required)
 ```
 
-> Пакет **самодостатній** і **публікується незалежно у npm**. Він НЕ входить у
-> Docker-образ застосунку GrantsCRM і не бере участі у root `pnpm install`
-> (власний `package.json` + власний `pnpm-lock.yaml`).
+> This package is **self-contained** and **published independently to npm**. It is NOT part of the
+> GrantsCRM application Docker image and does not participate in the root `pnpm install` (it has its
+> own `package.json` and lockfile).
 
-## Ліцензія
+## License
 
-UNLICENSED — частина проєкту GrantsCRM.
+MIT — see [LICENSE](./LICENSE).
